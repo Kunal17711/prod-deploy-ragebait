@@ -1,0 +1,500 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ProdDeploy v9.9.9-rc4 (Galactic Enterprise Edition)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0f14;
+    color: #e6edf3;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+  body.shake { animation: shake 0.35s linear; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-6px, -6px); }
+    80% { transform: translate(6px, 6px); }
+  }
+  .telemetry {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: #010409;
+    border-bottom: 1px solid #30363d;
+    padding: 7px 14px;
+    font-size: 0.72rem;
+    color: #8b949e;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    z-index: 50;
+  }
+  .telemetry span b { color: #ff7b72; }
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 740px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    margin-top: 30px;
+  }
+  .card.danger { border-color: #f85149; box-shadow: 0 0 30px rgba(248,81,73,0.4); }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #30363d;
+    padding-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title { font-size: 1.05rem; font-weight: bold; color: #58a6ff; }
+  .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    background: #238636;
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .badge.rage { background: #da3633; }
+  .status { font-size: 0.88rem; color: #c9d1d9; margin-bottom: 10px; min-height: 22px; }
+  .bar-wrap {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    height: 28px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .bar {
+    background: linear-gradient(90deg, #238636, #2ea043);
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .pct {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+  }
+  .logs {
+    background: #010409;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    height: 210px;
+    overflow-y: auto;
+    padding: 12px;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: #7ee787;
+    margin-bottom: 16px;
+  }
+  .err { color: #ff7b72; }
+  .warn { color: #d29922; }
+  .nasa { color: #79c0ff; }
+  .alien { color: #d2a8ff; }
+  .actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    position: relative;
+    min-height: 44px;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  #deployBtn { background: #238636; color: #fff; }
+  #deployBtn:hover { background: #2ea043; }
+  #cancelBtn { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; position: relative; }
+  #soundBtn, #shareBtn { background: #1f6feb; color: #fff; font-size: 0.78rem; padding: 9px 12px; }
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.84);
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+    padding: 16px;
+  }
+  .modal {
+    background: #161b22;
+    border: 1px solid #f85149;
+    border-radius: 12px;
+    padding: 22px;
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+  }
+  .modal h2 { color: #ff7b72; margin-bottom: 10px; font-size: 1.1rem; }
+  .modal p { color: #c9d1d9; font-size: 0.85rem; margin-bottom: 16px; line-height: 1.48; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .modal-btns button { background: #30363d; color: #fff; padding: 10px 14px; font-size: 0.82rem; }
+  .modal-btns .primary { background: #da3633; }
+  .chat-bubble {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #1f6feb;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    z-index: 60;
+    animation: bounce 2.2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .chat-box {
+    display: none;
+    position: fixed;
+    bottom: 66px;
+    right: 18px;
+    width: 290px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 61;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.7);
+  }
+  .chat-head {
+    background: #1f6feb;
+    color: #fff;
+    padding: 9px 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+  }
+  .chat-body { padding: 10px; font-size: 0.76rem; color: #c9d1d9; max-height: 150px; overflow-y: auto; }
+  .chat-body div { margin-bottom: 8px; }
+  .chat-foot { display: flex; border-top: 1px solid #30363d; }
+  .chat-foot input {
+    flex: 1; background: #0d1117; border: none; color: #fff;
+    padding: 8px; font-family: inherit; font-size: 0.75rem; outline: none;
+  }
+  .chat-foot button { border-radius: 0; padding: 8px 12px; background: #238636; color: #fff; font-size: 0.75rem; }
+</style>
+</head>
+<body>
+  <div class="telemetry">
+    <span>CPU: <b id="cpu">99.4%</b></span>
+    <span>RAM: <b id="ram">63.8/64 GB</b></span>
+    <span>Mars Latency: <b id="lat">4,200,000 ms</b></span>
+    <span>Prod Errors: <b id="errs">0</b></span>
+  </div>
+
+  <div class="card" id="card">
+    <div class="header">
+      <div class="title">ProdDeploy v9.9.9-rc4 (Galactic Enterprise)</div>
+      <div class="badges">
+        <div class="badge">LIVE • prod-mars-relay-1</div>
+        <div class="badge rage" id="rageBadge">Rage: 0%</div>
+      </div>
+    </div>
+    <div class="status" id="status">Ready to deploy directly to production on Friday at 5:59 PM.</div>
+    <div class="bar-wrap">
+      <div class="bar" id="bar"></div>
+      <div class="pct" id="pct">0.00%</div>
+    </div>
+    <div class="logs" id="logs">
+      <div>[sys] Cluster healthy. 0 tests written. 100% confidence.</div>
+      <div class="nasa">[nasa] Deep Space Network standing by for npm install...</div>
+    </div>
+    <div class="actions">
+      <button id="deployBtn">Deploy to Production</button>
+      <button id="cancelBtn">Cancel</button>
+      <button id="soundBtn">Sound: ON</button>
+      <button id="shareBtn">Share Shame</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2 id="mTitle">Confirmation Required</h2>
+      <p id="mText"></p>
+      <div class="modal-btns">
+        <button class="primary" id="mYes">Yes, I accept blame</button>
+        <button id="mNo">Wait, no</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-bubble" id="chatBubble">NASA Support (Online)</div>
+  <div class="chat-box" id="chatBox">
+    <div class="chat-head"><span>NASA + Alien Helpdesk</span><span id="closeChat" style="cursor:pointer;">x</span></div>
+    <div class="chat-body" id="chatBody">
+      <div><b>Agent Zorg-9:</b> Please hold. Your build is currently queued behind a rover firmware update.</div>
+    </div>
+    <div class="chat-foot">
+      <input id="chatInput" placeholder="Complain here..." />
+      <button id="chatSend">Send</button>
+    </div>
+  </div>
+
+<script>
+  const deployBtn = document.getElementById('deployBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const bar = document.getElementById('bar');
+  const pct = document.getElementById('pct');
+  const statusEl = document.getElementById('status');
+  const logs = document.getElementById('logs');
+  const card = document.getElementById('card');
+  const rageBadge = document.getElementById('rageBadge');
+  const modalBg = document.getElementById('modalBg');
+  const mTitle = document.getElementById('mTitle');
+  const mText = document.getElementById('mText');
+  const mYes = document.getElementById('mYes');
+  const mNo = document.getElementById('mNo');
+
+  let progress = 0, running = false, timer = null, stage = 0;
+  let rage = 0, errCount = 0, soundOn = true, captchaShown = false;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq = 440, dur = 0.08, type = 'square') {
+    if (!soundOn) return;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = 0.04;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addRage(n) {
+    rage = Math.min(999, rage + n);
+    rageBadge.textContent = `Rage: ${rage}%`;
+  }
+
+  function shakeScreen() {
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+    card.classList.add('danger');
+    setTimeout(() => card.classList.remove('danger'), 450);
+    beep(150, 0.22, 'sawtooth');
+  }
+
+  const messages = [
+    { text: "Resolving node_modules (4.2 GB)...", cls: "" },
+    { text: "Installing 1,402 deprecated packages...", cls: "warn" },
+    { text: "[NASA] Calling Houston for deployment permission...", cls: "nasa" },
+    { text: "[NASA] Connecting to Voyager 1 to verify cache headers...", cls: "nasa" },
+    { text: "[NASA] Mission Control rejected the build: missing semicolon in orbit.", cls: "err" },
+    { text: "[ALIEN] Intercepted by Andromeda DevOps team...", cls: "alien" },
+    { text: "[ALIEN] Negotiating with space aliens to resolve merge conflict in sector-7G...", cls: "alien" },
+    { text: "[ALIEN] Aliens refused the PR: 'Why are you still using var?'", cls: "alien" },
+    { text: "[ALIEN] Beaming console.log to Mars rover for remote debugging...", cls: "alien" },
+    { text: "[NASA] Rerouting DNS through Jupiter's magnetic field...", cls: "nasa" },
+    { text: "Ignoring 89 TypeScript errors with @ts-ignore...", cls: "warn" },
+    { text: "Works on my machine, uploading my laptop to low-Earth orbit...", cls: "nasa" },
+    { text: "[ALIEN] Space aliens resolved 1 dependency and broke 47 others.", cls: "err" },
+    { text: "Still resolving node_modules across 3 galaxies...", cls: "warn" }
+  ];
+
+  function addLog(msg, cls = "") {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    logs.appendChild(d);
+    logs.scrollTop = logs.scrollHeight;
+    if (cls === 'err') {
+      errCount++;
+      document.getElementById('errs').textContent = errCount;
+    }
+  }
+
+  function updateBar(val) {
+    progress = Math.max(0, Math.min(99.99, val));
+    bar.style.width = progress + '%';
+    pct.textContent = progress.toFixed(2) + '%';
+  }
+
+  setInterval(() => {
+    document.getElementById('cpu').textContent = (96 + Math.random() * 3.9).toFixed(1) + '%';
+    document.getElementById('ram').textContent = (62 + Math.random() * 1.9).toFixed(1) + '/64 GB';
+    document.getElementById('lat').textContent = Math.floor(3800000 + Math.random() * 900000).toLocaleString() + ' ms';
+  }, 900);
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = `Sound: ${soundOn ? 'ON' : 'OFF'}`;
+    beep(620, 0.06, 'sine');
+  });
+
+  shareBtn.addEventListener('click', () => {
+    const txt = `I hit ${rage}% Dev Rage trying to deploy to prod on Friday 5:59 PM while NASA and space aliens argued over my node_modules.`;
+    navigator.clipboard?.writeText(txt);
+    addLog("Copied your failure report to clipboard.", "warn");
+    beep(520, 0.07, 'triangle');
+  });
+
+  cancelBtn.addEventListener('mouseover', () => {
+    const x = Math.floor(Math.random() * 240) - 80;
+    const y = Math.floor(Math.random() * 140) - 70;
+    cancelBtn.style.transform = `translate(${x}px, ${y}px)`;
+    addRage(7);
+    beep(320, 0.05, 'square');
+    addLog("Cancel button escaped to Mars orbit.", "warn");
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    addRage(15);
+    shakeScreen();
+    addLog("ERROR: Only NASA Flight Director or an alien overlord can cancel this.", "err");
+  });
+
+  function showModal(title, text) {
+    mTitle.textContent = title;
+    mText.textContent = text;
+    modalBg.style.display = 'flex';
+    beep(480, 0.08, 'sine');
+  }
+
+  mYes.addEventListener('click', () => {
+    modalBg.style.display = 'none';
+    if (stage === 1) {
+      stage = 2;
+      showModal("NASA Clearance Required", "We are on a live call with NASA. Confirm this bug won't crash the International Space Station?");
+    } else if (stage === 2) {
+      stage = 3;
+      showModal("Intergalactic Check (Mandatory)", "Space aliens flagged your CSS centering. Should we let them resolve the conflict in deep space?");
+    } else if (stage === 4) {
+      addLog("CAPTCHA failed gracefully. Continuing deployment anyway.", "warn");
+    } else {
+      startDeploy();
+    }
+  });
+
+  mNo.addEventListener('click', () => {
+    modalBg.style.display = 'none';
+    addRage(10);
+    addLog("User tried to abort. NASA and the aliens voted to deploy anyway.", "warn");
+    if (!running) startDeploy();
+  });
+
+  deployBtn.addEventListener('click', () => {
+    if (running) return;
+    stage = 1;
+    showModal("Friday 5:59 PM Detected", "You are about to deploy with zero unit tests and a hardcoded API key. Proceed?");
+  });
+
+  function startDeploy() {
+    running = true;
+    deployBtn.disabled = true;
+    deployBtn.textContent = "Talking to NASA (Do NOT Refresh)...";
+    updateBar(0);
+    let ticks = 0;
+
+    timer = setInterval(() => {
+      ticks++;
+      if (progress < 85) {
+        updateBar(progress + Math.random() * 11);
+        statusEl.textContent = "Handshaking with NASA Deep Space Network...";
+      } else if (progress < 99) {
+        if (!captchaShown && progress > 92) {
+          captchaShown = true;
+          stage = 4;
+          showModal("Human Verification", "Verify you are NOT a Senior Dev: Select all reasons why it worked in staging.");
+        }
+        updateBar(progress + Math.random() * 2.2);
+        statusEl.textContent = "Waiting for aliens in space to approve the Pull Request...";
+      } else if (progress < 99.98) {
+        updateBar(progress + 0.01);
+        statusEl.textContent = "99.99% — Syncing package-lock.json with Mars colony...";
+      } else {
+        if (ticks % 4 === 0) {
+          const drop = Math.floor(Math.random() * 28) + 12;
+          updateBar(progress - drop);
+          addRage(22);
+          shakeScreen();
+          addLog(`FATAL: Aliens rejected the build (missing semicolon on line 1 of package.json). Rolling back ${drop}%...`, "err");
+          statusEl.textContent = "Rolling back to Earth... wait no, calling NASA again.";
+        } else {
+          updateBar(99.99);
+          statusEl.textContent = "99.99% — Resolving alien merge conflict in deep space (ETA: 4 light-years)";
+        }
+      }
+
+      if (ticks % 2 === 0) {
+        const entry = messages[Math.floor(Math.random() * messages.length)];
+        addLog(entry.text, entry.cls);
+      }
+    }, 650);
+  }
+
+  const chatBubble = document.getElementById('chatBubble');
+  const chatBox = document.getElementById('chatBox');
+  const chatBody = document.getElementById('chatBody');
+  const chatInput = document.getElementById('chatInput');
+  const replies = [
+    "Have you tried turning Earth off and on again?",
+    "Our senior engineer left for Jupiter. Try again next sprint.",
+    "Confirmed: this is a DNS issue in the Milky Way.",
+    "Please clear your browser cache and apologize to the aliens.",
+    "Ticket #40499 closed as 'Won't Fix — Works on Mars'."
+  ];
+
+  chatBubble.addEventListener('click', () => {
+    chatBox.style.display = chatBox.style.display === 'block' ? 'none' : 'block';
+  });
+  document.getElementById('closeChat').addEventListener('click', () => chatBox.style.display = 'none');
+  document.getElementById('chatSend').addEventListener('click', () => {
+    const val = chatInput.value.trim();
+    if (!val) return;
+    chatBody.innerHTML += `<div><b>You:</b> ${val}</div>`;
+    chatInput.value = '';
+    addRage(8);
+    setTimeout(() => {
+      const r = replies[Math.floor(Math.random() * replies.length)];
+      chatBody.innerHTML += `<div class="nasa"><b>Agent Zorg-9:</b> ${r}</div>`;
+      chatBody.scrollTop = chatBody.scrollHeight;
+      beep(580, 0.06, 'sine');
+    }, 500);
+  });
+</script>
+</body>
+</html>
